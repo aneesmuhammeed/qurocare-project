@@ -29,8 +29,8 @@ class ShopVerseApp extends StatelessWidget {
       child: MaterialApp(
         title: 'ShopVerse',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark.copyWith(
-          textTheme: GoogleFonts.outfitTextTheme(AppTheme.dark.textTheme),
+        theme: AppTheme.light.copyWith(
+          textTheme: GoogleFonts.outfitTextTheme(AppTheme.light.textTheme),
         ),
         home: const SplashScreen(),
       ),

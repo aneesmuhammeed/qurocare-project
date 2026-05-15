@@ -3,66 +3,41 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // Brand
-  static const Color primary = Color(0xFF7C6FFF);
-  static const Color primaryLight = Color(0xFF9D94FF);
-  static const Color primaryDark = Color(0xFF5A4FCC);
-  static const Color accent = Color(0xFFFF6B9D);
-  static const Color accentLight = Color(0xFFFF9EC0);
+  static const Color primary = Color(0xFF005CBB); // A clean, professional blue
+  static const Color onPrimary = Colors.white;
+  static const Color primaryContainer = Color(0xFFD7E3FF);
+  static const Color onPrimaryContainer = Color(0xFF001B3F);
 
-  // Backgrounds
-  static const Color bgDark = Color(0xFF0B0A14);
-  static const Color bgCard = Color(0xFF161527);
-  static const Color bgSurface = Color(0xFF1E1C35);
-  static const Color bgSurfaceLight = Color(0xFF252340);
+  static const Color secondary = Color(0xFF565E71);
+  static const Color onSecondary = Colors.white;
+  static const Color secondaryContainer = Color(0xFFDAE2F9);
+  static const Color onSecondaryContainer = Color(0xFF131C2B);
 
-  // Text
-  static const Color textPrimary = Color(0xFFF0EEFF);
-  static const Color textSecondary = Color(0xFFABA8CC);
-  static const Color textMuted = Color(0xFF6B6892);
-  static const Color textHint = Color(0xFF4A476A);
+  static const Color background = Color(0xFFFDFBFF);
+  static const Color onBackground = Color(0xFF1A1B1E);
+  static const Color surface = Color(0xFFFDFBFF);
+  static const Color onSurface = Color(0xFF1A1B1E);
+  static const Color surfaceVariant = Color(0xFFE0E2EC);
+  static const Color onSurfaceVariant = Color(0xFF44474E);
 
-  // Semantic
-  static const Color success = Color(0xFF3DD9A4);
-  static const Color successLight = Color(0xFF1A4D3A);
-  static const Color warning = Color(0xFFFFB347);
-  static const Color warningLight = Color(0xFF4D3A1A);
-  static const Color error = Color(0xFFFF5C7A);
-  static const Color errorLight = Color(0xFF4D1A22);
+  static const Color error = Color(0xFFBA1A1A);
+  static const Color onError = Colors.white;
 
-  // Special
-  static const Color gold = Color(0xFFFFD166);
-  static const Color shimmerBase = Color(0xFF1E1C35);
-  static const Color shimmerHighlight = Color(0xFF2A2850);
-
-  // Gradients
-  static const LinearGradient brandGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [primary, accent],
-  );
-
-  static const LinearGradient primaryGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [primary, primaryDark],
-  );
-
-  static const LinearGradient bgGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFF13122A), bgDark],
-  );
+  // Additional semantic colors
+  static const Color success = Color(0xFF198754);
+  static const Color warning = Color(0xFFFFC107);
+  static const Color textMuted = Color(0xFF74777F);
+  static const Color divider = Color(0xFFE0E2EC);
+  static const Color gold = Color(0xFFFFB300);
 }
 
 class AppRadius {
   AppRadius._();
-  static const double xs = 6.0;
-  static const double sm = 10.0;
-  static const double md = 14.0;
-  static const double lg = 18.0;
+  static const double xs = 4.0;
+  static const double sm = 8.0;
+  static const double md = 12.0;
+  static const double lg = 16.0;
   static const double xl = 24.0;
-  static const double xxl = 32.0;
   static const double full = 100.0;
 }
 
@@ -79,81 +54,85 @@ class AppSpacing {
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get dark {
+  static ThemeData get light {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.bgDark,
-      colorScheme: const ColorScheme.dark(
+      brightness: Brightness.light,
+      colorScheme: const ColorScheme(
+        brightness: Brightness.light,
         primary: AppColors.primary,
-        secondary: AppColors.accent,
-        surface: AppColors.bgSurface,
+        onPrimary: AppColors.onPrimary,
+        primaryContainer: AppColors.primaryContainer,
+        onPrimaryContainer: AppColors.onPrimaryContainer,
+        secondary: AppColors.secondary,
+        onSecondary: AppColors.onSecondary,
+        secondaryContainer: AppColors.secondaryContainer,
+        onSecondaryContainer: AppColors.onSecondaryContainer,
         error: AppColors.error,
-        onPrimary: Colors.white,
-        onSurface: AppColors.textPrimary,
+        onError: AppColors.onError,
+        surface: AppColors.surface,
+        onSurface: AppColors.onSurface,
+        surfaceContainerHighest: AppColors.surfaceVariant,
+        onSurfaceVariant: AppColors.onSurfaceVariant,
+        outline: AppColors.divider,
       ),
+      scaffoldBackgroundColor: AppColors.background,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.onSurface,
         elevation: 0,
-        scrolledUnderElevation: 0,
+        scrolledUnderElevation: 1,
         centerTitle: false,
-        iconTheme: IconThemeData(color: AppColors.textPrimary),
       ),
       cardTheme: CardTheme(
-        color: AppColors.bgCard,
+        color: AppColors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          side: const BorderSide(color: AppColors.divider, width: 1),
         ),
+        clipBehavior: Clip.antiAlias,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.bgSurface,
-        hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 15),
+        fillColor: AppColors.surfaceVariant.withOpacity(0.3),
+        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 15),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.full),
           borderSide: BorderSide.none,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide:
-              const BorderSide(color: Colors.white10, width: 1),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide:
-              const BorderSide(color: AppColors.primary, width: 1.5),
-        ),
         contentPadding:
-            const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-      ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.bgSurface,
-        contentTextStyle:
-            const TextStyle(color: AppColors.textPrimary, fontSize: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
+            const EdgeInsets.symmetric(vertical: 0, horizontal: 20),
       ),
       dividerTheme: const DividerThemeData(
-        color: Colors.white10,
+        color: AppColors.divider,
         thickness: 1,
         space: 1,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onPrimary,
           elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderRadius: BorderRadius.circular(AppRadius.full),
           ),
           textStyle: const TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.primaryContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          side: const BorderSide(color: AppColors.divider),
+        ),
+        labelStyle: const TextStyle(color: AppColors.onSurfaceVariant, fontSize: 13),
+        secondaryLabelStyle: const TextStyle(color: AppColors.onPrimaryContainer, fontSize: 13, fontWeight: FontWeight.w600),
       ),
     );
   }

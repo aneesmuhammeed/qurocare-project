@@ -13,41 +13,56 @@ class ShimmerGrid extends StatelessWidget {
   }
 
   Widget _buildGrid(BuildContext context) {
-    return GridView.builder(
-      physics: const NeverScrollableScrollPhysics(),
+    final w = MediaQuery.of(context).size.width;
+    int cols = 2;
+    if (w >= 1400) {
+      cols = 6;
+    } else if (w >= 1100) {
+      cols = 5;
+    } else if (w >= 800) {
+      cols = 4;
+    } else if (w >= 600) {
+      cols = 3;
+    }
+
+    return Padding(
       padding: const EdgeInsets.all(AppSpacing.md),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: _columnCount(context),
-        childAspectRatio: 0.7,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: cols,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+          mainAxisExtent: 280,
+        ),
+        itemCount: 8,
+        itemBuilder: (_, __) => _shimmerCard(_buildGridSkeleton()),
       ),
-      itemCount: 8,
-      itemBuilder: (_, __) => _shimmerCard(_buildGridSkeleton()),
     );
   }
 
   Widget _buildList() {
     return ListView.builder(
+      shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.md),
       itemCount: 6,
       itemBuilder: (_, __) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: _shimmerCard(_buildListSkeleton()),
+        padding: const EdgeInsets.only(bottom: 16),
+        child: SizedBox(
+          height: 120,
+          child: _shimmerCard(_buildListSkeleton()),
+        ),
       ),
     );
   }
 
   Widget _shimmerCard(Widget child) {
     return Shimmer.fromColors(
-      baseColor: AppColors.shimmerBase,
-      highlightColor: AppColors.shimmerHighlight,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
+      baseColor: Colors.grey[200]!,
+      highlightColor: Colors.grey[100]!,
+      child: Card(
         child: child,
       ),
     );
@@ -56,33 +71,26 @@ class ShimmerGrid extends StatelessWidget {
   Widget _buildGridSkeleton() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
       children: [
-        // Image area
-        AspectRatio(
-          aspectRatio: 1.05,
+        Expanded(
           child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.shimmerHighlight,
-              borderRadius:
-                  BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-            ),
+            color: Colors.white,
           ),
         ),
-        // Content
+        const Divider(height: 1),
         Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _bar(50, 8),
+              _bar(50, 10),
               const SizedBox(height: 8),
-              _bar(double.infinity, 11),
-              const SizedBox(height: 5),
-              _bar(120, 11),
-              const SizedBox(height: 10),
-              _bar(70, 14),
+              _bar(double.infinity, 12),
+              const SizedBox(height: 6),
+              _bar(120, 12),
+              const SizedBox(height: 12),
+              _bar(70, 16),
             ],
           ),
         ),
@@ -91,39 +99,36 @@ class ShimmerGrid extends StatelessWidget {
   }
 
   Widget _buildListSkeleton() {
-    return SizedBox(
-      height: 120,
-      child: Row(
-        children: [
-          Container(
-            width: 120,
-            decoration: const BoxDecoration(
-              color: AppColors.shimmerHighlight,
-              borderRadius: BorderRadius.horizontal(
-                  left: Radius.circular(AppRadius.lg)),
+    return Row(
+      children: [
+        Container(
+          width: 120,
+          color: Colors.white,
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _bar(50, 10),
+                    const SizedBox(height: 8),
+                    _bar(double.infinity, 12),
+                    const SizedBox(height: 6),
+                    _bar(140, 12),
+                  ],
+                ),
+                _bar(70, 16),
+              ],
             ),
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _bar(50, 8),
-                  const SizedBox(height: 8),
-                  _bar(double.infinity, 11),
-                  const SizedBox(height: 5),
-                  _bar(140, 11),
-                  const SizedBox(height: 10),
-                  _bar(70, 14),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -132,18 +137,9 @@ class ShimmerGrid extends StatelessWidget {
       height: height,
       width: width,
       decoration: BoxDecoration(
-        color: AppColors.shimmerHighlight,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(AppRadius.xs),
       ),
     );
-  }
-
-  int _columnCount(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
-    if (w >= 1400) return 6;
-    if (w >= 1100) return 5;
-    if (w >= 800) return 4;
-    if (w >= 600) return 3;
-    return 2;
   }
 }

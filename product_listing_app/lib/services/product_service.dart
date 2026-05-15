@@ -77,7 +77,7 @@ class ProductService {
     }
 
     throw lastError ??
-        NetworkException(
+        const NetworkException(
           'Failed after ${AppConstants.maxRetries} attempts.\nPlease try again.',
         );
   }

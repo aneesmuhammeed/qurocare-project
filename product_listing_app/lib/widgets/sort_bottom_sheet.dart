@@ -10,7 +10,10 @@ class SortBottomSheet extends StatelessWidget {
   static Future<void> show(BuildContext context) {
     return showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
       builder: (_) => const SortBottomSheet(),
     );
   }
@@ -19,50 +22,43 @@ class SortBottomSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<ProductProvider>(
       builder: (context, provider, _) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: AppColors.bgSurface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(AppRadius.xl),
-            ),
-          ),
+        return SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Handle bar
+              const SizedBox(height: 8),
               Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: AppColors.divider,
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
                       'Sort By',
                       style: TextStyle(
-                        color: AppColors.textPrimary,
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onSurface,
                       ),
                     ),
-                    const Spacer(),
                     if (provider.sort != SortOption.featured)
                       TextButton(
                         onPressed: () {
                           provider.setSort(SortOption.featured);
                           Navigator.pop(context);
                         },
-                        child: const Text(
-                          'Reset',
-                          style: TextStyle(
-                              color: AppColors.primary, fontSize: 13),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          visualDensity: VisualDensity.compact,
                         ),
+                        child: const Text('Reset'),
                       ),
                   ],
                 ),
@@ -70,53 +66,34 @@ class SortBottomSheet extends StatelessWidget {
               const Divider(),
               ...SortOption.values.map((opt) {
                 final isSelected = provider.sort == opt;
-                return ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-                  leading: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.primary
-                            : Colors.white30,
-                        width: 2,
-                      ),
-                      color: isSelected
-                          ? AppColors.primary
-                          : Colors.transparent,
-                    ),
-                    child: isSelected
-                        ? const Icon(Icons.check, color: Colors.white, size: 12)
-                        : null,
-                  ),
+                return RadioListTile<SortOption>(
+                  value: opt,
+                  groupValue: provider.sort,
+                  onChanged: (value) {
+                    if (value != null) {
+                      provider.setSort(value);
+                      Navigator.pop(context);
+                    }
+                  },
                   title: Text(
                     opt.label,
                     style: TextStyle(
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.textPrimary,
-                      fontSize: 15,
-                      fontWeight: isSelected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      color: AppColors.onSurface,
                     ),
                   ),
                   subtitle: Text(
                     opt.description,
                     style: const TextStyle(
-                        color: AppColors.textMuted, fontSize: 12),
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
                   ),
-                  onTap: () {
-                    provider.setSort(opt);
-                    Navigator.pop(context);
-                  },
+                  activeColor: AppColors.primary,
+                  controlAffinity: ListTileControlAffinity.trailing,
                 );
               }),
-              SizedBox(height: MediaQuery.of(context).padding.bottom + 12),
+              const SizedBox(height: 16),
             ],
           ),
         );
