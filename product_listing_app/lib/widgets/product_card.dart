@@ -134,13 +134,13 @@ class ProductCard extends StatelessWidget {
   }
 
   Widget _buildListContent(BuildContext context) {
-    return SizedBox(
-      height: 120,
+    return IntrinsicHeight(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Image
           SizedBox(
-            width: 120,
+            width: 130,
             child: Container(
               color: Colors.white,
               padding: const EdgeInsets.all(12),
@@ -172,12 +172,15 @@ class ProductCard extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            Formatters.category(product.category).toUpperCase(),
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
+                          Flexible(
+                            child: Text(
+                              Formatters.category(product.category).toUpperCase(),
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           _FavButton(productId: product.id),
@@ -197,6 +200,7 @@ class ProductCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

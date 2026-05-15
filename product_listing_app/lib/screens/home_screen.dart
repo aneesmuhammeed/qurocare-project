@@ -269,26 +269,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildGrid(List<Product> products, BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
-    int cols = 2;
-    if (w >= 1400) {
-      cols = 6;
-    } else if (w >= 1100) {
-      cols = 5;
-    } else if (w >= 800) {
-      cols = 4;
-    } else if (w >= 600) {
-      cols = 3;
-    }
-
     return SliverPadding(
       padding: const EdgeInsets.all(AppSpacing.md),
       sliver: SliverGrid(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: cols,
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 260,
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
-          mainAxisExtent: 280, // Fixed height to prevent overflow
+          mainAxisExtent: 320, // Taller fixed height to prevent overflow on all devices
         ),
         delegate: SliverChildBuilderDelegate(
           (_, i) => ProductCard(

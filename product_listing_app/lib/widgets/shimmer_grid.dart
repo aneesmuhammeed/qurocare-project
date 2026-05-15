@@ -13,28 +13,16 @@ class ShimmerGrid extends StatelessWidget {
   }
 
   Widget _buildGrid(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
-    int cols = 2;
-    if (w >= 1400) {
-      cols = 6;
-    } else if (w >= 1100) {
-      cols = 5;
-    } else if (w >= 800) {
-      cols = 4;
-    } else if (w >= 600) {
-      cols = 3;
-    }
-
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: cols,
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 260,
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
-          mainAxisExtent: 280,
+          mainAxisExtent: 320,
         ),
         itemCount: 8,
         itemBuilder: (_, __) => _shimmerCard(_buildGridSkeleton()),
