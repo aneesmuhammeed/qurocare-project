@@ -15,37 +15,46 @@ class AppErrorWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              color: AppColors.error,
-              size: 48,
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.error.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.wifi_off_rounded,
+                color: AppColors.error,
+                size: 48,
+              ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
             const Text(
-              'Oops! Something went wrong.',
+              'Connection Lost',
               style: TextStyle(
                 color: AppColors.onSurface,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Text(
               message,
               style: const TextStyle(
                 color: AppColors.textMuted,
-                fontSize: 14,
+                fontSize: 15,
                 height: 1.5,
+                fontWeight: FontWeight.w500,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.xl),
             ElevatedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -67,41 +76,54 @@ class EmptyStateWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.search_off_rounded,
-              color: AppColors.primary,
-              size: 48,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const Text(
-              'No products found',
-              style: TextStyle(
-                color: AppColors.onSurface,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceVariant,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.search_off_rounded,
+                color: AppColors.textMuted,
+                size: 48,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.lg),
             const Text(
-              'Try adjusting your search or filters.',
+              'Nothing Found',
+              style: TextStyle(
+                color: AppColors.onSurface,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'We couldn\'t find anything matching your search. Try adjusting your filters.',
               style: TextStyle(
                 color: AppColors.textMuted,
-                fontSize: 14,
+                fontSize: 15,
                 height: 1.5,
+                fontWeight: FontWeight.w500,
               ),
               textAlign: TextAlign.center,
             ),
             if (onClearFilters != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              OutlinedButton.icon(
+              const SizedBox(height: AppSpacing.xl),
+              ElevatedButton.icon(
                 onPressed: onClearFilters,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.onSurface,
+                  foregroundColor: Colors.white,
+                ),
                 icon: const Icon(Icons.clear_all_rounded, size: 18),
-                label: const Text('Clear Filters'),
+                label: const Text('Clear All Filters'),
               ),
             ],
           ],

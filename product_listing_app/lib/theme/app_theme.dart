@@ -3,42 +3,61 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const Color primary = Color(0xFF005CBB); // A clean, professional blue
+  // Premium Monochrome + Accent Palette
+  static const Color primary = Color(0xFF4F46E5); // Electric Indigo
   static const Color onPrimary = Colors.white;
-  static const Color primaryContainer = Color(0xFFD7E3FF);
-  static const Color onPrimaryContainer = Color(0xFF001B3F);
+  static const Color primaryContainer = Color(0xFFEEF2FF);
+  static const Color onPrimaryContainer = Color(0xFF312E81);
 
-  static const Color secondary = Color(0xFF565E71);
-  static const Color onSecondary = Colors.white;
-  static const Color secondaryContainer = Color(0xFFDAE2F9);
-  static const Color onSecondaryContainer = Color(0xFF131C2B);
+  static const Color background = Color(0xFFF8FAFC); // Very soft cool grey/white
+  static const Color onBackground = Color(0xFF0F172A); // Deep slate black
 
-  static const Color background = Color(0xFFFDFBFF);
-  static const Color onBackground = Color(0xFF1A1B1E);
-  static const Color surface = Color(0xFFFDFBFF);
-  static const Color onSurface = Color(0xFF1A1B1E);
-  static const Color surfaceVariant = Color(0xFFE0E2EC);
-  static const Color onSurfaceVariant = Color(0xFF44474E);
+  static const Color surface = Colors.white;
+  static const Color onSurface = Color(0xFF0F172A);
+  
+  static const Color surfaceVariant = Color(0xFFF1F5F9);
+  static const Color onSurfaceVariant = Color(0xFF475569);
 
-  static const Color error = Color(0xFFBA1A1A);
+  static const Color error = Color(0xFFE11D48);
   static const Color onError = Colors.white;
 
-  // Additional semantic colors
-  static const Color success = Color(0xFF198754);
-  static const Color warning = Color(0xFFFFC107);
-  static const Color textMuted = Color(0xFF74777F);
-  static const Color divider = Color(0xFFE0E2EC);
-  static const Color gold = Color(0xFFFFB300);
+  // Semantic
+  static const Color success = Color(0xFF10B981);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color textMuted = Color(0xFF64748B);
+  static const Color divider = Color(0xFFE2E8F0);
+  static const Color gold = Color(0xFFF59E0B);
+  
+  // Custom Shadows
+  static List<BoxShadow> premiumShadow = [
+    BoxShadow(
+      color: const Color(0xFF0F172A).withOpacity(0.04),
+      blurRadius: 24,
+      offset: const Offset(0, 10),
+    ),
+    BoxShadow(
+      color: const Color(0xFF0F172A).withOpacity(0.02),
+      blurRadius: 8,
+      offset: const Offset(0, 4),
+    ),
+  ];
+  
+  static List<BoxShadow> intenseShadow = [
+    BoxShadow(
+      color: primary.withOpacity(0.25),
+      blurRadius: 20,
+      offset: const Offset(0, 8),
+    ),
+  ];
 }
 
 class AppRadius {
   AppRadius._();
-  static const double xs = 4.0;
   static const double sm = 8.0;
-  static const double md = 12.0;
-  static const double lg = 16.0;
-  static const double xl = 24.0;
-  static const double full = 100.0;
+  static const double md = 16.0;
+  static const double lg = 24.0;
+  static const double xl = 32.0;
+  static const double full = 999.0;
 }
 
 class AppSpacing {
@@ -49,6 +68,7 @@ class AppSpacing {
   static const double lg = 24.0;
   static const double xl = 32.0;
   static const double xxl = 48.0;
+  static const double xxxl = 64.0;
 }
 
 class AppTheme {
@@ -64,10 +84,10 @@ class AppTheme {
         onPrimary: AppColors.onPrimary,
         primaryContainer: AppColors.primaryContainer,
         onPrimaryContainer: AppColors.onPrimaryContainer,
-        secondary: AppColors.secondary,
-        onSecondary: AppColors.onSecondary,
-        secondaryContainer: AppColors.secondaryContainer,
-        onSecondaryContainer: AppColors.onSecondaryContainer,
+        secondary: AppColors.primary,
+        onSecondary: AppColors.onPrimary,
+        secondaryContainer: AppColors.primaryContainer,
+        onSecondaryContainer: AppColors.onPrimaryContainer,
         error: AppColors.error,
         onError: AppColors.onError,
         surface: AppColors.surface,
@@ -78,31 +98,38 @@ class AppTheme {
       ),
       scaffoldBackgroundColor: AppColors.background,
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Colors.transparent,
         foregroundColor: AppColors.onSurface,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0,
         centerTitle: false,
       ),
       cardTheme: CardTheme(
         color: AppColors.surface,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(color: AppColors.divider, width: 1),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         clipBehavior: Clip.antiAlias,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceVariant.withOpacity(0.3),
+        fillColor: AppColors.surface,
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 15),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.full),
           borderSide: BorderSide.none,
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(vertical: 0, horizontal: 20),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.full),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.full),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 24),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.divider,
@@ -114,25 +141,28 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.onPrimary,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.full),
           ),
           textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.5,
           ),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.primaryContainer,
+        selectedColor: AppColors.onSurface,
+        showCheckmark: false,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          side: const BorderSide(color: AppColors.divider),
+          borderRadius: BorderRadius.circular(AppRadius.full),
+          side: BorderSide.none,
         ),
-        labelStyle: const TextStyle(color: AppColors.onSurfaceVariant, fontSize: 13),
-        secondaryLabelStyle: const TextStyle(color: AppColors.onPrimaryContainer, fontSize: 13, fontWeight: FontWeight.w600),
+        labelStyle: const TextStyle(color: AppColors.onSurfaceVariant, fontSize: 14, fontWeight: FontWeight.w600),
+        secondaryLabelStyle: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
       ),
     );
   }

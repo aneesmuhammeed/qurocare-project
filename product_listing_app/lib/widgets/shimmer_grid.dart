@@ -14,14 +14,14 @@ class ShimmerGrid extends StatelessWidget {
 
   Widget _buildGrid(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 260,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
+          crossAxisSpacing: 20,
+          mainAxisSpacing: 24,
           mainAxisExtent: 320,
         ),
         itemCount: 8,
@@ -34,12 +34,11 @@ class ShimmerGrid extends StatelessWidget {
     return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
       itemCount: 6,
       itemBuilder: (_, __) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: SizedBox(
-          height: 120,
+        padding: const EdgeInsets.only(bottom: 20),
+        child: IntrinsicHeight(
           child: _shimmerCard(_buildListSkeleton()),
         ),
       ),
@@ -48,10 +47,18 @@ class ShimmerGrid extends StatelessWidget {
 
   Widget _shimmerCard(Widget child) {
     return Shimmer.fromColors(
-      baseColor: Colors.grey[200]!,
-      highlightColor: Colors.grey[100]!,
-      child: Card(
-        child: child,
+      baseColor: AppColors.surfaceVariant,
+      highlightColor: Colors.white,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          boxShadow: AppColors.premiumShadow,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: child,
+        ),
       ),
     );
   }
@@ -65,20 +72,26 @@ class ShimmerGrid extends StatelessWidget {
             color: Colors.white,
           ),
         ),
-        const Divider(height: 1),
-        Padding(
-          padding: const EdgeInsets.all(12),
+        Container(
+          color: AppColors.surface,
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _bar(50, 10),
-              const SizedBox(height: 8),
-              _bar(double.infinity, 12),
-              const SizedBox(height: 6),
-              _bar(120, 12),
+              _bar(60, 12),
               const SizedBox(height: 12),
-              _bar(70, 16),
+              _bar(double.infinity, 14),
+              const SizedBox(height: 6),
+              _bar(120, 14),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _bar(80, 20),
+                  _bar(40, 16),
+                ],
+              ),
             ],
           ),
         ),
@@ -88,15 +101,16 @@ class ShimmerGrid extends StatelessWidget {
 
   Widget _buildListSkeleton() {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          width: 120,
-          color: Colors.white,
+        SizedBox(
+          width: 140,
+          child: Container(color: Colors.white),
         ),
-        const VerticalDivider(width: 1),
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
+          child: Container(
+            color: AppColors.surface,
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -104,14 +118,21 @@ class ShimmerGrid extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _bar(50, 10),
-                    const SizedBox(height: 8),
-                    _bar(double.infinity, 12),
+                    _bar(60, 12),
+                    const SizedBox(height: 12),
+                    _bar(double.infinity, 14),
                     const SizedBox(height: 6),
-                    _bar(140, 12),
+                    _bar(140, 14),
                   ],
                 ),
-                _bar(70, 16),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _bar(80, 20),
+                    _bar(40, 16),
+                  ],
+                ),
               ],
             ),
           ),
@@ -126,7 +147,7 @@ class ShimmerGrid extends StatelessWidget {
       width: width,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadius.xs),
+        borderRadius: BorderRadius.circular(4.0),
       ),
     );
   }

@@ -8,7 +8,7 @@ import '../constants/app_constants.dart';
 import '../utils/formatters.dart';
 import '../screens/product_detail_screen.dart';
 
-class ProductCard extends StatelessWidget {
+class ProductCard extends StatefulWidget {
   final Product product;
   final int index;
   final ViewMode viewMode;
@@ -21,18 +21,76 @@ class ProductCard extends StatelessWidget {
   });
 
   @override
+  State<ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<ProductCard> with SingleTickerProviderStateMixin {
+  late AnimationController _scaleCtrl;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _scaleCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150),
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
+      CurvedAnimation(parent: _scaleCtrl, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _scaleCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        onTap: () => Navigator.push(
+    return GestureDetector(
+      onTapDown: (_) => _scaleCtrl.forward(),
+      onTapUp: (_) {
+        _scaleCtrl.reverse();
+        Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => ProductDetailScreen(product: product),
+          PageRouteBuilder(
+            transitionDuration: const Duration(milliseconds: 500),
+            reverseTransitionDuration: const Duration(milliseconds: 400),
+            pageBuilder: (_, __, ___) => ProductDetailScreen(product: widget.product),
+            transitionsBuilder: (_, anim, __, child) {
+              return FadeTransition(
+                opacity: anim,
+                child: SlideTransition(
+                  position: Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero)
+                      .animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+                  child: child,
+                ),
+              );
+            },
+          ),
+        );
+      },
+      onTapCancel: () => _scaleCtrl.reverse(),
+      child: AnimatedBuilder(
+        animation: _scaleAnimation,
+        builder: (context, child) => Transform.scale(
+          scale: _scaleAnimation.value,
+          child: child,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            boxShadow: AppColors.premiumShadow,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            child: widget.viewMode == ViewMode.grid
+                ? _buildGridContent(context)
+                : _buildListContent(context),
           ),
         ),
-        child: viewMode == ViewMode.grid
-            ? _buildGridContent(context)
-            : _buildListContent(context),
       ),
     );
   }
@@ -48,11 +106,11 @@ class ProductCard extends StatelessWidget {
             children: [
               Container(
                 color: Colors.white,
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(24),
                 child: Hero(
-                  tag: 'img_${product.id}',
+                  tag: 'img_${widget.product.id}',
                   child: CachedNetworkImage(
-                    imageUrl: product.image,
+                    imageUrl: widget.product.image,
                     fit: BoxFit.contain,
                     errorWidget: (_, __, ___) => const Icon(
                       Icons.broken_image_outlined,
@@ -62,64 +120,65 @@ class ProductCard extends StatelessWidget {
                 ),
               ),
               Positioned(
-                top: 8,
-                right: 8,
-                child: _FavButton(productId: product.id),
+                top: 12,
+                right: 12,
+                child: _FavButton(productId: widget.product.id),
               ),
             ],
           ),
         ),
-        const Divider(height: 1),
         // Info Section
-        Padding(
-          padding: const EdgeInsets.all(12),
+        Container(
+          color: AppColors.surface,
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                Formatters.category(product.category).toUpperCase(),
+                Formatters.category(widget.product.category).toUpperCase(),
                 style: const TextStyle(
                   color: AppColors.primary,
                   fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Text(
-                product.title,
+                widget.product.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.onSurface,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  height: 1.3,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    Formatters.price(product.price),
+                    Formatters.price(widget.product.price),
                     style: const TextStyle(
                       color: AppColors.onSurface,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
                     ),
                   ),
                   Row(
                     children: [
-                      const Icon(Icons.star_rounded, color: AppColors.gold, size: 14),
-                      const SizedBox(width: 2),
+                      const Icon(Icons.star_rounded, color: AppColors.gold, size: 16),
+                      const SizedBox(width: 4),
                       Text(
-                        product.rating.rate.toStringAsFixed(1),
+                        widget.product.rating.rate.toStringAsFixed(1),
                         style: const TextStyle(
                           color: AppColors.onSurfaceVariant,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -140,14 +199,14 @@ class ProductCard extends StatelessWidget {
         children: [
           // Image
           SizedBox(
-            width: 130,
+            width: 140,
             child: Container(
               color: Colors.white,
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               child: Hero(
-                tag: 'img_${product.id}',
+                tag: 'img_${widget.product.id}',
                 child: CachedNetworkImage(
-                  imageUrl: product.image,
+                  imageUrl: widget.product.image,
                   fit: BoxFit.contain,
                   errorWidget: (_, __, ___) => const Icon(
                     Icons.broken_image_outlined,
@@ -157,11 +216,11 @@ class ProductCard extends StatelessWidget {
               ),
             ),
           ),
-          const VerticalDivider(width: 1),
           // Details
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
+            child: Container(
+              color: AppColors.surface,
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -174,42 +233,44 @@ class ProductCard extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              Formatters.category(product.category).toUpperCase(),
+                              Formatters.category(widget.product.category).toUpperCase(),
                               style: const TextStyle(
                                 color: AppColors.primary,
                                 fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.0,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          _FavButton(productId: product.id),
+                          _FavButton(productId: widget.product.id),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
-                        product.title,
+                        widget.product.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.onSurface,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          height: 1.2,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        Formatters.price(product.price),
+                        Formatters.price(widget.product.price),
                         style: const TextStyle(
                           color: AppColors.onSurface,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
                         ),
                       ),
                       Row(
@@ -217,11 +278,11 @@ class ProductCard extends StatelessWidget {
                           const Icon(Icons.star_rounded, color: AppColors.gold, size: 16),
                           const SizedBox(width: 4),
                           Text(
-                            product.rating.rate.toStringAsFixed(1),
+                            widget.product.rating.rate.toStringAsFixed(1),
                             style: const TextStyle(
                               color: AppColors.onSurfaceVariant,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
@@ -249,15 +310,16 @@ class _FavButton extends StatelessWidget {
         final isFav = provider.isFavourite(productId);
         return GestureDetector(
           onTap: () => provider.toggleFavourite(productId),
-          child: Container(
-            padding: const EdgeInsets.all(6),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: isFav ? AppColors.primaryContainer : AppColors.surfaceVariant.withOpacity(0.5),
+              color: isFav ? AppColors.primary : AppColors.surfaceVariant.withOpacity(0.5),
               shape: BoxShape.circle,
             ),
             child: Icon(
               isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: isFav ? AppColors.primary : AppColors.onSurfaceVariant,
+              color: isFav ? Colors.white : AppColors.onSurfaceVariant,
               size: 16,
             ),
           ),
