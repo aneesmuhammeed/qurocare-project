@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/product_provider.dart';
 import '../theme/app_theme.dart';
+import '../constants/app_constants.dart';
+import '../utils/formatters.dart';
 import '../widgets/product_card.dart';
 import '../widgets/shimmer_grid.dart';
+import '../widgets/app_error_widget.dart';
+import '../widgets/sort_bottom_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -12,10 +16,12 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  final ScrollController _scrollController = ScrollController();
-  bool _showElevation = false;
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
+  final _searchCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  bool _showFab = false;
+  bool _isRetrying = false;
 
   @override
   void initState() {
@@ -23,361 +29,567 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ProductProvider>().loadProducts();
     });
-    _scrollController.addListener(() {
-      setState(() {
-        _showElevation = _scrollController.offset > 10;
-      });
+    _scrollCtrl.addListener(() {
+      final show = _scrollCtrl.offset > 300;
+      if (show != _showFab) setState(() => _showFab = show);
     });
   }
 
   @override
   void dispose() {
-    _searchController.dispose();
-    _scrollController.dispose();
+    _searchCtrl.dispose();
+    _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _retry() async {
+    setState(() => _isRetrying = true);
+    await context.read<ProductProvider>().loadProducts();
+    if (mounted) setState(() => _isRetrying = false);
+  }
+
+  Future<void> _refresh() async {
+    _searchCtrl.clear();
+    context.read<ProductProvider>()
+      ..clearFilters()
+      ..loadProducts();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.bgDark,
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(),
-            _buildSearchBar(),
-            _buildCategories(),
-            Expanded(child: _buildBody()),
+            _AppHeader(
+              searchCtrl: _searchCtrl,
+              onSort: () => SortBottomSheet.show(context),
+            ),
+            _CategoryBar(),
+            _ActiveFilterRow(),
+            Expanded(child: _Body(
+              scrollCtrl: _scrollCtrl,
+              onRefresh: _refresh,
+              onRetry: _retry,
+              isRetrying: _isRetrying,
+            )),
+          ],
+        ),
+      ),
+      floatingActionButton: _showFab
+          ? FloatingActionButton.small(
+              onPressed: () => _scrollCtrl.animateTo(
+                0,
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOutCubic,
+              ),
+              backgroundColor: AppColors.primary,
+              child: const Icon(Icons.keyboard_arrow_up_rounded,
+                  color: Colors.white),
+            )
+          : null,
+    );
+  }
+}
+
+// ─── App Header ───────────────────────────────────────────────────────────────
+class _AppHeader extends StatelessWidget {
+  final TextEditingController searchCtrl;
+  final VoidCallback onSort;
+
+  const _AppHeader({required this.searchCtrl, required this.onSort});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ProductProvider>(builder: (context, provider, _) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Title row
+            Row(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        ShaderMask(
+                          shaderCallback: (r) =>
+                              AppColors.brandGradient.createShader(r),
+                          child: const Text(
+                            AppConstants.appName,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -1,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.brandGradient,
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.full),
+                          ),
+                          child: const Text(
+                            'STORE',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      provider.state == LoadState.loaded
+                          ? '${provider.filteredCount} of ${provider.totalCount} products'
+                          : 'Fetching products…',
+                      style: const TextStyle(
+                          color: AppColors.textMuted, fontSize: 12),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                // View mode toggle
+                _ViewModeToggle(),
+                const SizedBox(width: 8),
+                // Sort button
+                _IconBtn(
+                  icon: Icons.sort_rounded,
+                  badge: provider.sort != SortOption.featured,
+                  onTap: onSort,
+                  tooltip: 'Sort',
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            // Search bar
+            _SearchBar(controller: searchCtrl, provider: provider),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+class _SearchBar extends StatelessWidget {
+  final TextEditingController controller;
+  final ProductProvider provider;
+
+  const _SearchBar({required this.controller, required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      onChanged: provider.setQuery,
+      style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
+      decoration: InputDecoration(
+        hintText: 'Search products, categories…',
+        hintStyle:
+            const TextStyle(color: AppColors.textHint, fontSize: 15),
+        prefixIcon: const Icon(Icons.search_rounded,
+            color: AppColors.textMuted, size: 22),
+        suffixIcon: controller.text.isNotEmpty
+            ? IconButton(
+                icon: const Icon(Icons.close_rounded,
+                    color: AppColors.textMuted, size: 20),
+                onPressed: () {
+                  controller.clear();
+                  provider.setQuery('');
+                },
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+class _ViewModeToggle extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ProductProvider>(builder: (_, provider, __) {
+      return Container(
+        decoration: BoxDecoration(
+          color: AppColors.bgSurface,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          border: Border.all(color: Colors.white10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _ModeBtn(
+              icon: Icons.grid_view_rounded,
+              active: provider.viewMode == ViewMode.grid,
+              onTap: () => provider.setViewMode(ViewMode.grid),
+            ),
+            _ModeBtn(
+              icon: Icons.view_list_rounded,
+              active: provider.viewMode == ViewMode.list,
+              onTap: () => provider.setViewMode(ViewMode.list),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+class _ModeBtn extends StatelessWidget {
+  final IconData icon;
+  final bool active;
+  final VoidCallback onTap;
+  const _ModeBtn({required this.icon, required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: active ? AppColors.primary.withOpacity(0.2) : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        child: Icon(icon,
+            color: active ? AppColors.primary : AppColors.textMuted,
+            size: 18),
+      ),
+    );
+  }
+}
+
+class _IconBtn extends StatelessWidget {
+  final IconData icon;
+  final bool badge;
+  final VoidCallback onTap;
+  final String tooltip;
+
+  const _IconBtn({
+    required this.icon,
+    required this.onTap,
+    this.badge = false,
+    this.tooltip = '',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppColors.bgSurface,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(color: Colors.white10),
+              ),
+              child: Icon(icon, color: AppColors.textSecondary, size: 20),
+            ),
+            if (badge)
+              Positioned(
+                top: -3,
+                right: -3,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildHeader() {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      decoration: BoxDecoration(
-        color: AppTheme.background,
-        boxShadow: _showElevation
-            ? [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                )
-              ]
-            : [],
-      ),
-      child: Row(
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'ShopVerse',
-                style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1,
-                ),
-              ),
-              Consumer<ProductProvider>(
-                builder: (context, provider, _) {
-                  if (provider.state == ProductState.loaded) {
-                    return Text(
-                      '${provider.products.length} products found',
-                      style: const TextStyle(
-                        color: AppTheme.textMuted,
-                        fontSize: 13,
-                      ),
-                    );
-                  }
-                  return const Text(
-                    'Discover amazing products',
-                    style: TextStyle(
-                      color: AppTheme.textMuted,
-                      fontSize: 13,
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppTheme.primary, AppTheme.accent],
-              ),
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.primary.withOpacity(0.4),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.shopping_bag_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+// ─── Category Bar ─────────────────────────────────────────────────────────────
+class _CategoryBar extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ProductProvider>(builder: (_, provider, __) {
+      if (provider.state != LoadState.loaded) return const SizedBox.shrink();
+      final cats = provider.categories;
+      final counts = provider.categoryCounts;
 
-  Widget _buildSearchBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Consumer<ProductProvider>(
-        builder: (context, provider, _) {
-          return TextField(
-            controller: _searchController,
-            onChanged: provider.setSearch,
-            style: const TextStyle(color: AppTheme.textPrimary, fontSize: 15),
-            decoration: InputDecoration(
-              hintText: 'Search products...',
-              hintStyle:
-                  const TextStyle(color: AppTheme.textMuted, fontSize: 15),
-              prefixIcon: const Icon(Icons.search_rounded,
-                  color: AppTheme.textMuted, size: 22),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.close_rounded,
-                          color: AppTheme.textMuted, size: 20),
-                      onPressed: () {
-                        _searchController.clear();
-                        provider.setSearch('');
-                      },
-                    )
-                  : null,
-              filled: true,
-              fillColor: AppTheme.surface,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-          );
-        },
-      ),
-    );
-  }
+      return SizedBox(
+        height: 44,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md, AppSpacing.sm, AppSpacing.md, 4),
+          itemCount: cats.length,
+          itemBuilder: (_, i) {
+            final cat = cats[i];
+            final isSelected = provider.category == cat;
+            final count = counts[cat] ?? 0;
 
-  Widget _buildCategories() {
-    return Consumer<ProductProvider>(
-      builder: (context, provider, _) {
-        if (provider.state != ProductState.loaded) {
-          return const SizedBox.shrink();
-        }
-        return SizedBox(
-          height: 42,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            itemCount: provider.categories.length,
-            itemBuilder: (context, index) {
-              final category = provider.categories[index];
-              final isSelected = provider.selectedCategory == category;
-              return GestureDetector(
-                onTap: () => provider.setCategory(category),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 6),
-                  decoration: BoxDecoration(
-                    gradient: isSelected
-                        ? const LinearGradient(
-                            colors: [AppTheme.primary, AppTheme.primaryDark],
+            return GestureDetector(
+              onTap: () => provider.setCategory(cat),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                margin: const EdgeInsets.only(right: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  gradient: isSelected ? AppColors.primaryGradient : null,
+                  color: isSelected ? null : AppColors.bgSurface,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                  border: Border.all(
+                    color: isSelected
+                        ? Colors.transparent
+                        : Colors.white10,
+                  ),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withOpacity(0.35),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
                           )
-                        : null,
-                    color: isSelected ? null : AppTheme.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: AppTheme.primary.withOpacity(0.4),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            )
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    category == 'All'
-                        ? 'All'
-                        : category[0].toUpperCase() + category.substring(1),
-                    style: TextStyle(
-                      color: isSelected
-                          ? Colors.white
-                          : AppTheme.textSecondary,
-                      fontSize: 13,
-                      fontWeight: isSelected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                    ),
-                  ),
+                        ]
+                      : null,
                 ),
-              );
-            },
-          ),
-        );
-      },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      cat == 'All' ? 'All' : Formatters.category(cat),
+                      style: TextStyle(
+                        color: isSelected
+                            ? Colors.white
+                            : AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? Colors.white.withOpacity(0.25)
+                            : AppColors.textHint.withOpacity(0.3),
+                        borderRadius:
+                            BorderRadius.circular(AppRadius.full),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: TextStyle(
+                          color: isSelected
+                              ? Colors.white
+                              : AppColors.textMuted,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    });
+  }
+}
+
+// ─── Active Filter Row ────────────────────────────────────────────────────────
+class _ActiveFilterRow extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ProductProvider>(builder: (_, provider, __) {
+      if (!provider.hasActiveFilters) return const SizedBox.shrink();
+      return Padding(
+        padding:
+            const EdgeInsets.fromLTRB(AppSpacing.md, 6, AppSpacing.md, 0),
+        child: Row(
+          children: [
+            const Icon(Icons.filter_alt_rounded,
+                color: AppColors.primary, size: 14),
+            const SizedBox(width: 6),
+            Text(
+              '${provider.filteredCount} results',
+              style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(width: 6),
+            if (provider.sort != SortOption.featured) ...[
+              _FilterChip(label: provider.sort.label),
+              const SizedBox(width: 6),
+            ],
+            const Spacer(),
+            GestureDetector(
+              onTap: () {
+                provider.clearFilters();
+              },
+              child: const Text(
+                'Clear all',
+                style: TextStyle(
+                    color: AppColors.accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  const _FilterChip({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+            color: AppColors.primary,
+            fontSize: 10,
+            fontWeight: FontWeight.w600),
+      ),
     );
   }
+}
 
-  Widget _buildBody() {
-    return Consumer<ProductProvider>(
-      builder: (context, provider, _) {
-        switch (provider.state) {
-          case ProductState.initial:
-          case ProductState.loading:
-            return const ShimmerGrid();
+// ─── Body ─────────────────────────────────────────────────────────────────────
+class _Body extends StatelessWidget {
+  final ScrollController scrollCtrl;
+  final Future<void> Function() onRefresh;
+  final Future<void> Function() onRetry;
+  final bool isRetrying;
 
-          case ProductState.error:
-            return _buildErrorWidget(provider);
+  const _Body({
+    required this.scrollCtrl,
+    required this.onRefresh,
+    required this.onRetry,
+    required this.isRetrying,
+  });
 
-          case ProductState.loaded:
-            if (provider.products.isEmpty) {
-              return _buildEmptyState();
-            }
-            return _buildGrid(provider);
-        }
-      },
-    );
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ProductProvider>(builder: (_, provider, __) {
+      switch (provider.state) {
+        case LoadState.initial:
+        case LoadState.loading:
+          return SingleChildScrollView(
+            child: ShimmerGrid(viewMode: provider.viewMode),
+          );
+        case LoadState.error:
+          return AppErrorWidget(
+            message: provider.error,
+            onRetry: onRetry,
+            isRetrying: isRetrying,
+          );
+        case LoadState.loaded:
+          if (provider.products.isEmpty) {
+            return EmptyStateWidget(onClearFilters: provider.clearFilters);
+          }
+          return RefreshIndicator(
+            color: AppColors.primary,
+            backgroundColor: AppColors.bgSurface,
+            onRefresh: onRefresh,
+            child: provider.viewMode == ViewMode.grid
+                ? _GridView(
+                    provider: provider, scrollCtrl: scrollCtrl)
+                : _ListView(
+                    provider: provider, scrollCtrl: scrollCtrl),
+          );
+      }
+    });
   }
+}
 
-  Widget _buildGrid(ProductProvider provider) {
+class _GridView extends StatelessWidget {
+  final ProductProvider provider;
+  final ScrollController scrollCtrl;
+  const _GridView({required this.provider, required this.scrollCtrl});
+
+  @override
+  Widget build(BuildContext context) {
+    final cols = _columnCount(context);
     return GridView.builder(
-      controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      controller: scrollCtrl,
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md, AppSpacing.sm, AppSpacing.md, 80),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: _getCrossAxisCount(context),
-        childAspectRatio: 0.72,
+        crossAxisCount: cols,
+        childAspectRatio: 0.68,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
       itemCount: provider.products.length,
-      itemBuilder: (context, index) {
-        return ProductCard(
-          product: provider.products[index],
-          index: index,
-        );
-      },
-    );
-  }
-
-  int _getCrossAxisCount(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    if (width >= 1200) return 5;
-    if (width >= 900) return 4;
-    if (width >= 600) return 3;
-    return 2;
-  }
-
-  Widget _buildErrorWidget(ProductProvider provider) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(
-                color: AppTheme.error.withOpacity(0.15),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.wifi_off_rounded,
-                color: AppTheme.error,
-                size: 44,
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Oops! Something went wrong',
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              provider.errorMessage,
-              style: const TextStyle(
-                color: AppTheme.textMuted,
-                fontSize: 13,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 28),
-            ElevatedButton.icon(
-              onPressed: provider.loadProducts,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try Again'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 28, vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                textStyle: const TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        ),
+      itemBuilder: (_, i) => ProductCard(
+        product: provider.products[i],
+        index: i,
+        viewMode: ViewMode.grid,
       ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 90,
-            height: 90,
-            decoration: BoxDecoration(
-              color: AppTheme.primary.withOpacity(0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.search_off_rounded,
-              color: AppTheme.primary,
-              size: 44,
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'No products found',
-            style: TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Try a different search or category',
-            style: TextStyle(color: AppTheme.textMuted, fontSize: 14),
-          ),
-        ],
+  int _columnCount(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    if (w >= 1400) return 6;
+    if (w >= 1100) return 5;
+    if (w >= 800) return 4;
+    if (w >= 600) return 3;
+    return 2;
+  }
+}
+
+class _ListView extends StatelessWidget {
+  final ProductProvider provider;
+  final ScrollController scrollCtrl;
+  const _ListView({required this.provider, required this.scrollCtrl});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      controller: scrollCtrl,
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md, AppSpacing.sm, AppSpacing.md, 80),
+      itemCount: provider.products.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (_, i) => ProductCard(
+        product: provider.products[i],
+        index: i,
+        viewMode: ViewMode.list,
       ),
     );
   }

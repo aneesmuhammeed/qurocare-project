@@ -1,102 +1,149 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 import '../theme/app_theme.dart';
+import '../constants/app_constants.dart';
 
 class ShimmerGrid extends StatelessWidget {
-  const ShimmerGrid({super.key});
+  final ViewMode viewMode;
+  const ShimmerGrid({super.key, this.viewMode = ViewMode.grid});
 
   @override
   Widget build(BuildContext context) {
+    return viewMode == ViewMode.grid ? _buildGrid(context) : _buildList();
+  }
+
+  Widget _buildGrid(BuildContext context) {
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.md),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: _getCrossAxisCount(context),
-        childAspectRatio: 0.72,
+        crossAxisCount: _columnCount(context),
+        childAspectRatio: 0.7,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
       itemCount: 8,
-      itemBuilder: (context, index) => Shimmer.fromColors(
-        baseColor: AppTheme.card,
-        highlightColor: AppTheme.surface,
-        child: _buildSkeletonCard(),
+      itemBuilder: (_, __) => _shimmerCard(_buildGridSkeleton()),
+    );
+  }
+
+  Widget _buildList() {
+    return ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      itemCount: 6,
+      itemBuilder: (_, __) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: _shimmerCard(_buildListSkeleton()),
       ),
     );
   }
 
-  int _getCrossAxisCount(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    if (width >= 1200) return 5;
-    if (width >= 900) return 4;
-    if (width >= 600) return 3;
-    return 2;
+  Widget _shimmerCard(Widget child) {
+    return Shimmer.fromColors(
+      baseColor: AppColors.shimmerBase,
+      highlightColor: AppColors.shimmerHighlight,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.bgCard,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: child,
+      ),
+    );
   }
 
-  Widget _buildSkeletonCard() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.card,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Image area - use AspectRatio instead of Expanded
-          AspectRatio(
-            aspectRatio: 1.0,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFFD0CFEA),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              ),
+  Widget _buildGridSkeleton() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Image area
+        AspectRatio(
+          aspectRatio: 1.05,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AppColors.shimmerHighlight,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
             ),
           ),
-          // Content area
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 10,
-                  width: 60,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD0CFEA),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD0CFEA),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  height: 12,
-                  width: 100,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD0CFEA),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  height: 18,
-                  width: 70,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD0CFEA),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ],
+        ),
+        // Content
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _bar(50, 8),
+              const SizedBox(height: 8),
+              _bar(double.infinity, 11),
+              const SizedBox(height: 5),
+              _bar(120, 11),
+              const SizedBox(height: 10),
+              _bar(70, 14),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildListSkeleton() {
+    return SizedBox(
+      height: 120,
+      child: Row(
+        children: [
+          Container(
+            width: 120,
+            decoration: const BoxDecoration(
+              color: AppColors.shimmerHighlight,
+              borderRadius: BorderRadius.horizontal(
+                  left: Radius.circular(AppRadius.lg)),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _bar(50, 8),
+                  const SizedBox(height: 8),
+                  _bar(double.infinity, 11),
+                  const SizedBox(height: 5),
+                  _bar(140, 11),
+                  const SizedBox(height: 10),
+                  _bar(70, 14),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _bar(double width, double height) {
+    return Container(
+      height: height,
+      width: width,
+      decoration: BoxDecoration(
+        color: AppColors.shimmerHighlight,
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+      ),
+    );
+  }
+
+  int _columnCount(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    if (w >= 1400) return 6;
+    if (w >= 1100) return 5;
+    if (w >= 800) return 4;
+    if (w >= 600) return 3;
+    return 2;
   }
 }
